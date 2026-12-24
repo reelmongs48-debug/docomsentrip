@@ -1,0 +1,8 @@
+{
+  "name": "센트립 (Sentrip) | 필름형 복용 가이드 및 안전 정보",
+  "description": "센트립 타다라필 20mg 구강용해필름(ODF)의 제형 특징, 정품 확인 기준, 올바른 복용법, 절대 금기사항, 부작용 및 패키지 구성을 안내하는 전문 정보 페이지입니다.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
