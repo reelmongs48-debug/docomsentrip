@@ -8,7 +8,6 @@ import {
   NOT_FOUND_META,
   SITE_NAME,
   buildRobotsTxt,
-  buildRssXml,
   buildSitemapXml,
   buildSsrSnapshotHtml,
   buildStructuredDataJson,
@@ -18,68 +17,23 @@ import {
   sanitizeOriginUrl,
 } from './src/seo/seoCatalog.ts';
 
-const HOST_HEADER_PATTERN = /^[a-z0-9.-]+(?::\d{1,5})?$/i;
-
-function isTrustedLocalHost(hostWithPort: string): boolean {
-  if (!HOST_HEADER_PATTERN.test(hostWithPort)) return false;
-  const hostname = hostWithPort.split(':')[0].toLowerCase();
-  return hostname === 'localhost' || hostname === '127.0.0.1';
-}
-
-function isPrimaryDomainHost(hostWithPort: string): boolean {
-  if (!HOST_HEADER_PATTERN.test(hostWithPort)) return false;
-  const hostname = hostWithPort.split(':')[0].toLowerCase();
-  return hostname === 'docom.co.kr' || hostname === 'www.docom.co.kr';
-}
-
-function resolveSafeOrigin(req: Request): string {
-  const explicitSiteOrigin =
-    sanitizeOriginUrl(process.env.SITE_URL) || sanitizeOriginUrl(process.env.CANONICAL_URL);
-  if (explicitSiteOrigin) {
-    return explicitSiteOrigin;
-  }
-
-  const forwardedHostRaw = req.headers['x-forwarded-host'];
-  const forwardedHost = Array.isArray(forwardedHostRaw)
-    ? forwardedHostRaw[0]
-    : forwardedHostRaw?.split(',')[0]?.trim();
-  const hostHeader = req.get('host')?.trim();
-  const candidateHost = forwardedHost || hostHeader || '';
-
-  const forwardedProtoRaw = req.headers['x-forwarded-proto'];
-  const forwardedProto = Array.isArray(forwardedProtoRaw)
-    ? forwardedProtoRaw[0]
-    : forwardedProtoRaw?.split(',')[0]?.trim().toLowerCase();
-  const protocol = forwardedProto === 'http' || forwardedProto === 'https'
-    ? forwardedProto
-    : req.protocol === 'https'
-      ? 'https'
-      : 'http';
-
-  if (candidateHost && isPrimaryDomainHost(candidateHost)) {
-    return `https://${candidateHost}`;
-  }
-
-  if (candidateHost && isTrustedLocalHost(candidateHost)) {
-    return `${protocol}://${candidateHost}`;
-  }
-
-  return DEFAULT_PUBLIC_ORIGIN;
+function resolveCanonicalOrigin(): string {
+  return (
+    sanitizeOriginUrl(process.env.SITE_URL) ||
+    sanitizeOriginUrl(process.env.CANONICAL_URL) ||
+    DEFAULT_PUBLIC_ORIGIN
+  );
 }
 
 function renderSeoHeadTags(origin: string, pathname: string): { html: string; status: number } {
   const route = getSeoRouteByPath(pathname);
-  const naverToken = process.env.NAVER_SITE_VERIFICATION?.trim();
-  const naverMeta = naverToken
-    ? `\n    <meta name="naver-site-verification" content="${escapeHtml(naverToken)}" />`
-    : '';
 
   if (!route) {
     return {
       status: 404,
       html: `<title>${escapeHtml(NOT_FOUND_META.title)}</title>
     <meta name="description" content="${escapeHtml(NOT_FOUND_META.description)}" />
-    <meta name="robots" content="noindex,nofollow" />${naverMeta}
+    <meta name="robots" content="noindex,nofollow" />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="ko_KR" />
     <meta property="og:site_name" content="${escapeHtml(SITE_NAME)}" />
@@ -98,7 +52,7 @@ function renderSeoHeadTags(origin: string, pathname: string): { html: string; st
     html: `<title>${escapeHtml(route.title)}</title>
     <meta name="description" content="${escapeHtml(route.description)}" />
     <meta name="robots" content="index,follow" />
-    <link rel="canonical" href="${escapeHtml(canonicalUrl)}" />${naverMeta}
+    <link rel="canonical" href="${escapeHtml(canonicalUrl)}" />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="ko_KR" />
     <meta property="og:site_name" content="${escapeHtml(SITE_NAME)}" />
@@ -139,9 +93,12 @@ async function createServer() {
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
 
-  // XML Sitemap (supports both /sitemap.xml and /sitemap.xml/ with HTTP 200)
-  app.get(['/sitemap.xml', '/sitemap.xml/'], (req: Request, res: Response) => {
-    const origin = resolveSafeOrigin(req);
+  // XML Sitemap strictly at /sitemap.xml
+  app.get('/sitemap.xml', (req: Request, res: Response) => {
+    if (req.path !== '/sitemap.xml') {
+      return res.status(404).type('text/plain; charset=utf-8').send('Not Found');
+    }
+    const origin = resolveCanonicalOrigin();
     const xml = buildSitemapXml(origin);
     res
       .status(200)
@@ -153,9 +110,9 @@ async function createServer() {
       .send(xml);
   });
 
-  // Robots.txt aligned with resolved canonical origin
-  app.get('/robots.txt', (req: Request, res: Response) => {
-    const origin = resolveSafeOrigin(req);
+  // Robots.txt aligned with configured canonical origin
+  app.get('/robots.txt', (_req: Request, res: Response) => {
+    const origin = resolveCanonicalOrigin();
     const robots = buildRobotsTxt(origin);
     res
       .status(200)
@@ -165,20 +122,6 @@ async function createServer() {
         'X-Content-Type-Options': 'nosniff',
       })
       .send(robots);
-  });
-
-  // RSS 2.0 Feed for Naver Search Advisor and feed readers
-  app.get(['/rss.xml', '/rss.xml/'], (req: Request, res: Response) => {
-    const origin = resolveSafeOrigin(req);
-    const rss = buildRssXml(origin);
-    res
-      .status(200)
-      .set({
-        'Content-Type': 'application/rss+xml; charset=utf-8',
-        'Cache-Control': 'public, max-age=3600',
-        'X-Content-Type-Options': 'nosniff',
-      })
-      .send(rss);
   });
 
   const rootDir = process.cwd();
@@ -203,7 +146,7 @@ async function createServer() {
       }
 
       try {
-        const origin = resolveSafeOrigin(req);
+        const origin = resolveCanonicalOrigin();
         const rawTemplate = fs.readFileSync(path.resolve(rootDir, 'index.html'), 'utf8');
         const transformed = await vite.transformIndexHtml(req.originalUrl, rawTemplate);
         const { html, status } = injectSeoIntoHtml(transformed, origin, pathname);
@@ -238,7 +181,7 @@ async function createServer() {
         return res.status(404).type('text/plain; charset=utf-8').send('Not Found');
       }
 
-      const origin = resolveSafeOrigin(req);
+      const origin = resolveCanonicalOrigin();
       const { html, status } = injectSeoIntoHtml(distTemplate, origin, pathname);
       res
         .status(status)

@@ -740,7 +740,7 @@ export default function App() {
           >
             <ResilientImage
               src="/assets/sentrip/sentrip-logo.png"
-              alt="SENTRIP"
+              alt="센트립 제품 안내"
               className="h-6 w-auto sm:h-7"
               fallbackLabel="SENTRIP"
             />
@@ -874,7 +874,7 @@ export default function App() {
                         알아가는 기준
                       </h1>
                       <p className="mt-6 max-w-xl text-base leading-relaxed text-muted sm:text-[17px]">
-                        구강용해필름 제형의 과학적 특성부터 실물 정품 확인 6가지 기준,
+                        구강용해필름 제형의 과학적 특성부터 실물 정품 확인 4가지 기준,
                         올바른 복용·보관법과 절대 금기사항까지. 광고 문구가 아닌 정확한
                         안전 기준을 한 페이지에 정리했습니다.
                       </p>

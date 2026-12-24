@@ -36,13 +36,16 @@ export const SEO_ROUTES: SeoRouteMeta[] = [
     navLabel: '홈',
     title: '센트립 | 구강용해필름 효과·복용 가이드',
     description:
-      '센트립 구강용해필름의 효과, 복용법, 복용 시 주의사항을 한눈에 확인하세요. 구강에서 빠르게 녹아 간편하게 복용할 수 있으며, 올바른 사용법과 주의해야 할 사항을 숙지하는 것이 중요합니다. 제품 특성과 복용 가이드를 통해 안전하고 효과적인 사용에 도움을 받아보세요. #센트립 #구강용해필름 #센트립효과 #센트립복용법 #센트립주의사항 #남성건강 #건강정보 #구강용해필름효과 #복용가이드 #건강관리',
+      '센트립(타다라필 20mg) 구강용해필름의 제형 특성, 실물 정품 확인 4가지 기준, 복용·보관법과 질산염 병용 금기·부작용 주의사항을 한눈에 안내합니다.',
     h1: '센트립을 제대로 알아가는 기준',
     lead: '구강용해필름 제형의 과학적 특성부터 실물 정품 확인 기준, 올바른 복용·보관법과 절대 금기사항까지 안전 기준을 한 페이지에 정리했습니다.',
     lastmod: '2026-12-11',
     ogImage: '/assets/aistudio/og-sentrip_a8dddb9f.png',
     images: [
       { path: '/assets/aistudio/_______-20mg____464b0d62.webp' },
+      { path: '/assets/sentrip/sentrip-hero-pack.png' },
+      { path: '/assets/aistudio/sentrip-5-mp4mberxvbubjx48-Z19iMAolW3wBTup0_850e2bc2.webp' },
+      { path: '/assets/aistudio/sentriph-m7vbx07bwecvqy1e-U2TQcyFpqLqdo8Bd_89b0aa02.webp' },
       { path: '/assets/sentrip/sentrip-portable.png' },
       { path: '/assets/aistudio/sentrip-aq2jjvbzkktgjv4q-haljwBacqnSjWEZt_1__2369733a.jpg' },
     ],
@@ -58,7 +61,6 @@ export const SEO_ROUTES: SeoRouteMeta[] = [
     lastmod: '2026-12-11',
     ogImage: '/assets/aistudio/method-mv0jzpzm6eida0l3-68JBFzWJOZdt4Eaq_1__a239e2fc.webp',
     images: [
-      { path: '/assets/aistudio/sentrip-5-mp4mberxvbubjx48-Z19iMAolW3wBTup0_850e2bc2.webp' },
       { path: '/assets/aistudio/method-mv0jzpzm6eida0l3-68JBFzWJOZdt4Eaq_1__a239e2fc.webp' },
       { path: '/assets/aistudio/33418124-c8f5-4afa-a08d-bdedd9b1d72f-yleqopaqxzf7qp4l-KSd0IwIrxisFnt7K_d35e6426.webp' },
     ],
@@ -73,10 +75,7 @@ export const SEO_ROUTES: SeoRouteMeta[] = [
     lead: '광고 문구나 보안 연결만으로 의약품의 적법성을 판단할 수 없습니다. 실물 패키지 인쇄 표기와 유통 경로를 직접 대조해 보세요.',
     lastmod: '2026-12-11',
     ogImage: '/assets/sentrip/sentrip-hero-pack.png',
-    images: [
-      { path: '/assets/sentrip/sentrip-hero-pack.png' },
-      { path: '/assets/aistudio/sentriph-m7vbx07bwecvqy1e-U2TQcyFpqLqdo8Bd_89b0aa02.webp' },
-    ],
+    images: [],
   },
   {
     path: '/packages',
@@ -218,43 +217,8 @@ ${urlNodes}
 export function buildRobotsTxt(origin: string): string {
   return `User-agent: *
 Allow: /
-Disallow: /api/
-
-User-agent: Yeti
-Allow: /
-Disallow: /api/
 
 Sitemap: ${origin}/sitemap.xml
-`;
-}
-
-export function buildRssXml(origin: string): string {
-  const pubDate = 'Fri, 11 Dec 2026 00:00:00 GMT';
-  const items = SEO_ROUTES.filter((route) => route.path !== '/terms' && route.path !== '/policy')
-    .map((route) => {
-      const link = `${origin}${route.path === '/' ? '/' : route.path}`;
-      return `    <item>
-      <title>${escapeXml(route.title)}</title>
-      <link>${escapeXml(link)}</link>
-      <guid isPermaLink="true">${escapeXml(link)}</guid>
-      <description>${escapeXml(route.description)}</description>
-      <pubDate>${pubDate}</pubDate>
-    </item>`;
-    })
-    .join('\n');
-
-  return `<?xml version="1.0" encoding="UTF-8"?>
-<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
-  <channel>
-    <title>${escapeXml(SITE_NAME)}</title>
-    <link>${escapeXml(`${origin}/`)}</link>
-    <description>${escapeXml(SEO_ROUTES[0].description)}</description>
-    <language>ko</language>
-    <lastBuildDate>${pubDate}</lastBuildDate>
-    <atom:link href="${escapeXml(`${origin}/rss.xml`)}" rel="self" type="application/rss+xml" />
-${items}
-  </channel>
-</rss>
 `;
 }
 
@@ -349,8 +313,6 @@ function renderRouteBodySnapshot(origin: string, route: SeoRouteMeta): string {
       <ol>${AUTHENTICITY_CHECKS.map(
         (c) => `<li><h3>${escapeHtml(c.title)}</h3><p>${escapeHtml(c.summary)}</p><ul>${c.bullets.map((b) => `<li>${escapeHtml(b)}</li>`).join('')}</ul></li>`,
       ).join('')}</ol>
-      <img src="${escapeHtml(`${origin}/assets/sentrip/sentrip-hero-pack.png`)}" alt="센트립 타다라필 20mg 구강용해필름 개별 포장 앞면" />
-      <img src="${escapeHtml(`${origin}/assets/aistudio/sentriph-m7vbx07bwecvqy1e-U2TQcyFpqLqdo8Bd_89b0aa02.webp`)}" alt="센트립 10매입 박스 측면 영문 성분 및 보관 조건 표기" />
     </section>`;
 
     case '/guide':
